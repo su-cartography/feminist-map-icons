@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './layout/Layout'
 import ContributePage from './pages/ContributePage'
+import EditIconPage from './pages/EditIconPage'
 import GalleryPage from './pages/GalleryPage'
 import HomePage from './pages/HomePage'
 import IconDetailPage from './pages/IconDetailPage'
@@ -23,6 +24,7 @@ export default function App() {
           <Route path="resources" element={<ResourcesPage />} />
           <Route path="contribute" element={<ContributePage />} />
           <Route path="my-submissions" element={<MySubmissionsPage />} />
+          <Route path="my-submissions/:uniqueId/edit" element={<EditIconPage />} />
           <Route path="sign-in" element={<SignInPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

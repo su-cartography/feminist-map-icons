@@ -11,15 +11,15 @@ const TEXT_FIELDS = [
   ['notes', 'Notes', 'textarea', 'Anything else for reviewers'],
 ]
 
-function formatApiErrors(data) {
-  if (!data || typeof data !== 'object') return 'Upload failed. Try again.'
+function formatApiErrors(data, fallback = 'Upload failed. Try again.') {
+  if (!data || typeof data !== 'object') return fallback
   if (typeof data.detail === 'string') return data.detail
   const parts = []
   for (const [field, value] of Object.entries(data)) {
     const message = Array.isArray(value) ? value.join(' ') : String(value)
     parts.push(`${field}: ${message}`)
   }
-  return parts.join(' ') || 'Upload failed. Try again.'
+  return parts.join(' ') || fallback
 }
 
 function validateFile(file, kind) {
@@ -33,17 +33,31 @@ function validateFile(file, kind) {
   return ''
 }
 
-export default function IconUploadForm({ token, username }) {
+function initialFields(icon, username) {
+  if (!icon) {
+    return {
+      primary_tag: '',
+      designer: '',
+      uploader: username || '',
+      icon_geography: '',
+      icon_description: '',
+      notes: '',
+      tag_names: '',
+    }
+  }
+  const values = {}
+  for (const [key] of TEXT_FIELDS) values[key] = icon[key] ?? ''
+  values.tag_names = (icon.tags || []).map((tag) => tag.name).join(', ')
+  return values
+}
+
+// Without `icon` this creates a new upload (POST). With `icon` it edits that icon in
+// place (PATCH): fields start from its current values, and a file is only sent when
+// the owner picks a replacement, so leaving a drop zone empty keeps the current file.
+export default function IconUploadForm({ token, username, icon = null, onSaved }) {
+  const isEdit = Boolean(icon)
   const formId = useId()
-  const [fields, setFields] = useState({
-    primary_tag: '',
-    designer: '',
-    uploader: username || '',
-    icon_geography: '',
-    icon_description: '',
-    notes: '',
-    tag_names: '',
-  })
+  const [fields, setFields] = useState(() => initialFields(icon, username))
   const [pngFile, setPngFile] = useState(null)
   const [svgFile, setSvgFile] = useState(null)
   const [dragOver, setDragOver] = useState(null)
@@ -96,7 +110,7 @@ export default function IconUploadForm({ token, username }) {
     setError('')
     setSuccess(null)
 
-    if (!pngFile && !svgFile) {
+    if (!isEdit && !pngFile && !svgFile) {
       setError('Add at least a PNG or an SVG file.')
       return
     }
@@ -121,14 +135,29 @@ export default function IconUploadForm({ token, username }) {
 
     setSubmitting(true)
     try {
-      const response = await fetch('/api/icons/', {
-        method: 'POST',
+      const url = isEdit
+        ? `/api/icons/${encodeURIComponent(icon.unique_id)}/`
+        : '/api/icons/'
+      const response = await fetch(url, {
+        method: isEdit ? 'PATCH' : 'POST',
         headers: { Authorization: `Token ${token}` },
         body,
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) {
-        setError(formatApiErrors(data))
+        setError(
+          formatApiErrors(
+            data,
+            isEdit ? 'Could not save changes. Try again.' : undefined,
+          ),
+        )
+        return
+      }
+      if (isEdit) {
+        setSuccess({ uniqueId: data.unique_id, status: data.status })
+        setPngFile(null)
+        setSvgFile(null)
+        onSaved?.(data)
         return
       }
       setSuccess({
@@ -151,7 +180,9 @@ export default function IconUploadForm({ token, username }) {
       setError(
         err instanceof TypeError
           ? 'Could not reach the server.'
-          : 'Upload failed. Try again.',
+          : isEdit
+            ? 'Could not save changes. Try again.'
+            : 'Upload failed. Try again.',
       )
     } finally {
       setSubmitting(false)
@@ -162,15 +193,31 @@ export default function IconUploadForm({ token, username }) {
     <form className="upload-studio" onSubmit={handleSubmit}>
       <div className="upload-studio__intro">
         <p className="upload-studio__eyebrow">Contributor studio</p>
-        <h2>Upload an icon</h2>
-        <p>
-          Submit PNG and/or SVG with its information. You icon submission will be sent for approval.
-        </p>
+        {isEdit ? (
+          <>
+            <h2>Edit icon</h2>
+            <p>
+              Update the information or drop in a replacement file. Leave a file
+              slot empty to keep the current one.
+            </p>
+          </>
+        ) : (
+          <>
+            <h2>Upload an icon</h2>
+            <p>
+              Submit PNG and/or SVG with its information. You icon submission will be sent for approval.
+            </p>
+          </>
+        )}
       </div>
 
       <div className="upload-drop-grid">
         {['png', 'svg'].map((kind) => {
           const file = kind === 'png' ? pngFile : svgFile
+          const hasCurrent = isEdit && Boolean(icon[`${kind}_file`])
+          const emptyTitle = hasCurrent
+            ? `Current ${kind.toUpperCase()} kept · drop to replace`
+            : `Drop ${kind.toUpperCase()} or browse`
           return (
             <label
               key={kind}
@@ -196,7 +243,7 @@ export default function IconUploadForm({ token, username }) {
               />
               <span className="upload-drop__badge">{kind.toUpperCase()}</span>
               <span className="upload-drop__title">
-                {file ? file.name : `Drop ${kind.toUpperCase()} or browse`}
+                {file ? file.name : emptyTitle}
               </span>
               <span className="upload-drop__hint">Max 2 MB</span>
               {kind === 'png' && pngPreview && (
@@ -248,7 +295,13 @@ export default function IconUploadForm({ token, username }) {
           {error}
         </p>
       )}
-      {success && (
+      {success && isEdit && (
+        <div className="upload-studio__success" role="status">
+          <strong>Saved.</strong> Your changes to <code>{success.uniqueId}</code>{' '}
+          are in.
+        </div>
+      )}
+      {success && !isEdit && (
         <div className="upload-studio__success" role="status">
           <strong>Uploaded.</strong> Icon <code>{success.uniqueId}</code> is{' '}
           <em>{success.status}</em> and waiting for review.
@@ -256,7 +309,13 @@ export default function IconUploadForm({ token, username }) {
       )}
 
       <button type="submit" className="upload-studio__submit" disabled={submitting}>
-        {submitting ? 'Uploading…' : 'Submit icon'}
+        {isEdit
+          ? submitting
+            ? 'Saving…'
+            : 'Save changes'
+          : submitting
+            ? 'Uploading…'
+            : 'Submit icon'}
       </button>
     </form>
   )

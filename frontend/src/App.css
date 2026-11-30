@@ -2827,3 +2827,51 @@ body.mini-open {
     gap: 0.2rem;
   }
 }
+
+/* Edit / delete an unapproved icon (issue #39) */
+.subs-grid__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.subs-card__edit {
+  align-self: flex-start;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--purple);
+}
+
+.btn-danger {
+  background: #b3263a;
+}
+
+.btn-danger:hover:not(:disabled) {
+  box-shadow: 0 8px 18px rgba(179, 38, 58, 0.28);
+}
+
+.edit-danger {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 2rem;
+  padding: 1.25rem;
+  border: 1px solid #f3b5c0;
+  border-radius: 0.75rem;
+  background: #fff7f8;
+}
+
+.edit-danger h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.15rem;
+}
+
+.edit-danger p {
+  margin: 0;
+}
+
+.edit-danger__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}

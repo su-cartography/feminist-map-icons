@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import PageHero from '../components/PageHero'
+import { OWNER_EDITABLE } from '../utils/iconStatus'
 
 const PAGE_SIZE = 50
 
@@ -299,6 +300,14 @@ export default function MySubmissionsPage() {
                       {meta.label}
                     </span>
                   </button>
+                  {OWNER_EDITABLE.includes(icon.status) && (
+                    <Link
+                      className="subs-card__edit"
+                      to={`/my-submissions/${encodeURIComponent(icon.unique_id)}/edit`}
+                    >
+                      Edit or delete
+                    </Link>
+                  )}
                 </li>
               )
             })}
