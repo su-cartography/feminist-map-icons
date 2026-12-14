@@ -54,12 +54,21 @@ function initialFields(icon, username) {
 // Without `icon` this creates a new upload (POST). With `icon` it edits that icon in
 // place (PATCH): fields start from its current values, and a file is only sent when
 // the owner picks a replacement, so leaving a drop zone empty keeps the current file.
-export default function IconUploadForm({ token, username, icon = null, onSaved }) {
+// `initialPngFile` / `initialSvgFile` let the draw flow pre-fill exported artwork.
+export default function IconUploadForm({
+  token,
+  username,
+  icon = null,
+  onSaved,
+  initialPngFile = null,
+  initialSvgFile = null,
+  sourceLabel = 'upload',
+}) {
   const isEdit = Boolean(icon)
   const formId = useId()
   const [fields, setFields] = useState(() => initialFields(icon, username))
-  const [pngFile, setPngFile] = useState(null)
-  const [svgFile, setSvgFile] = useState(null)
+  const [pngFile, setPngFile] = useState(initialPngFile)
+  const [svgFile, setSvgFile] = useState(initialSvgFile)
   const [dragOver, setDragOver] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -201,11 +210,20 @@ export default function IconUploadForm({ token, username, icon = null, onSaved }
               slot empty to keep the current one.
             </p>
           </>
+        ) : sourceLabel === 'drawn' ? (
+          <>
+            <h2>Finish your drawing</h2>
+            <p>
+              Your PNG and SVG are ready from the canvas. Add information and
+              submit for approval — or replace a file below if you want.
+            </p>
+          </>
         ) : (
           <>
             <h2>Upload an icon</h2>
             <p>
-              Submit PNG and/or SVG with its information. You icon submission will be sent for approval.
+              Submit PNG and/or SVG with its information. Your icon submission
+              will be sent for approval.
             </p>
           </>
         )}

@@ -154,14 +154,8 @@ export default function MySubmissionsPage() {
       <PageHero
         eyebrow="Your studio shelf"
         title="My submissions"
-        lead="Track every icon you have sent in — from first upload to published in the gallery."
-      >
-        {meStatus === 'ready' && me && (
-          <p className="page-banner__chip">
-            Signed in as <strong>{me.username}</strong>
-          </p>
-        )}
-      </PageHero>
+        lead="Track every icon you have sent in - from first upload to published in the gallery."
+      />
 
       <div className="wrap subs-body">
         {meStatus === 'ready' && me && !me.is_contributor && (
